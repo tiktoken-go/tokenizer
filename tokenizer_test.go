@@ -420,3 +420,31 @@ func sliceEqual(a, b []uint) bool {
 	}
 	return true
 }
+
+func TestForModelFineTunedPrefix(t *testing.T) {
+	tests := []struct {
+		model tokenizer.Model
+		want  string
+	}{
+		{"ft:gpt-4o-mini-2024-07-18:org::abc123", string(tokenizer.O200kBase)},
+		{"ft:gpt-4o-2024-08-06:org::abc123", string(tokenizer.O200kBase)},
+		{"ft:gpt-4-0613:org::abc123", string(tokenizer.Cl100kBase)},
+		{"ft:gpt-3.5-turbo-0125:org::abc123", string(tokenizer.Cl100kBase)},
+		{"ft:davinci-002:org::abc123", string(tokenizer.Cl100kBase)},
+		{"ft:babbage-002:org::abc123", string(tokenizer.Cl100kBase)},
+	}
+
+	for _, tc := range tests {
+		t.Run(string(tc.model), func(t *testing.T) {
+			for i := 0; i < 50; i++ {
+				tok, err := tokenizer.ForModel(tc.model)
+				if err != nil {
+					t.Fatalf("ForModel(%q) returned unexpected error: %v", tc.model, err)
+				}
+				if got := tok.GetName(); got != tc.want {
+					t.Fatalf("ForModel(%q).GetName() = %q, want %q", tc.model, got, tc.want)
+				}
+			}
+		})
+	}
+}
