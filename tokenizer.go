@@ -207,22 +207,28 @@ const (
 	O200kBase  Encoding = "o200k_base"
 )
 
-var modelPrefixToEncoding map[Model]Encoding = map[Model]Encoding{
-	"o1-": O200kBase,
-	"o3-": O200kBase,
-	"o4-": O200kBase,
+type modelPrefixEncoding struct {
+	prefix   Model
+	encoding Encoding
+}
+
+var modelPrefixToEncoding = []modelPrefixEncoding{
+	{"o1-", O200kBase},
+	{"o3-", O200kBase},
+	{"o4-", O200kBase},
 	// chat
-	"chatgpt-4o-":    O200kBase,
-	"gpt-4.1-":       O200kBase,
-	"gpt-4o-":        O200kBase,
-	"gpt-4-":         Cl100kBase,
-	"gpt-3.5-turbo-": Cl100kBase,
-	"gpt-35-turbo-":  Cl100kBase,
-	// fine-tuned
-	"ft:gpt-4":         Cl100kBase,
-	"ft:gpt-3.5-turbo": Cl100kBase,
-	"ft:davinci-002":   Cl100kBase,
-	"ft:babbage-002":   Cl100kBase,
+	{"chatgpt-4o-", O200kBase},
+	{"gpt-4.1-", O200kBase},
+	{"gpt-4o-", O200kBase},
+	{"gpt-4-", Cl100kBase},
+	{"gpt-3.5-turbo-", Cl100kBase},
+	{"gpt-35-turbo-", Cl100kBase},
+	// fine-tuned (more specific prefixes must precede shorter ones)
+	{"ft:gpt-4o", O200kBase},
+	{"ft:gpt-4", Cl100kBase},
+	{"ft:gpt-3.5-turbo", Cl100kBase},
+	{"ft:davinci-002", Cl100kBase},
+	{"ft:babbage-002", Cl100kBase},
 }
 
 // Get returns a new instance of a Codec implementation based on the specified
@@ -275,9 +281,9 @@ func ForModel(model Model) (Codec, error) {
 	case GPT2:
 		return Get(GPT2Enc)
 	default:
-		for prefix, enc := range modelPrefixToEncoding {
-			if strings.HasPrefix(string(model), string(prefix)) {
-				return Get(enc)
+		for _, entry := range modelPrefixToEncoding {
+			if strings.HasPrefix(string(model), string(entry.prefix)) {
+				return Get(entry.encoding)
 			}
 		}
 		return nil, ErrModelNotSupported
